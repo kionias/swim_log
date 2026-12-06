@@ -35,3 +35,44 @@ export function calculateTotalDistance(sets: Pick<WorkoutSet, 'distance'>[]): nu
   return sets.reduce((sum, set) => sum + (Number(set.distance) || 0), 0);
 }
 
+/**
+ * Determine stroke type from workout set description
+ */
+export function getStrokeTypeFromDescription(description: string): string {
+  if (!description) return 'freestyle';
+  const descLower = description.toLowerCase();
+  const strokeMap: Record<string, string> = {
+    '자유형': 'freestyle',
+    '영형': 'freestyle',
+    '배영': 'backstroke',
+    '평영': 'breaststroke',
+    '접영': 'butterfly',
+    'im': 'im',
+    '잠영': 'underwater',
+  };
+  for (const [key, value] of Object.entries(strokeMap)) {
+    if (descLower.includes(key)) return value;
+  }
+  return 'freestyle';
+}
+
+/** Get stroke label for display */
+export const STROKE_LABELS: Record<string, string> = {
+  freestyle: '자유형',
+  backstroke: '배영',
+  breaststroke: '평영',
+  butterfly: '접영',
+  im: 'IM',
+  underwater: '잠영',
+};
+
+/** Get stroke color for display */
+export const STROKE_COLORS: Record<string, string> = {
+  freestyle: '#0e7490',
+  backstroke: '#06b6d4',
+  breaststroke: '#f6e05e',
+  butterfly: '#f687b3',
+  im: '#8b5cf6',
+  underwater: '#64748b',
+};
+
