@@ -1,0 +1,3 @@
+# The function checks the caller itself; see functions/manage-admins/index.ts
+[functions.manage-admins]
+verify_jwt = false

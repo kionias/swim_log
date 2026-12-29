@@ -49,6 +49,13 @@ export interface WorkoutWithDetails extends Workout {
   sets: WorkoutSet[];
 }
 
+export interface Admin {
+  user_id: string;
+  email: string;
+  is_default: boolean; // the first admin, cannot be removed
+  created_at: string;
+}
+
 /** 관리자가 등록한 공지·휴일 (재등록 기간, 수영장 공사 등) */
 export interface CalendarNote {
   id: string;

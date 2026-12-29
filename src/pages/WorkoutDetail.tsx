@@ -180,14 +180,11 @@ export const WorkoutDetail: React.FC = () => {
         <>
           {/* Daily Total Distance Highlight Banner */}
           <div
-            className="relative overflow-hidden rounded-2xl bg-gradient-to-r from-ocean-900 via-ocean-800 to-slate-900 p-6 sm:p-8 text-white shadow-lg shadow-ocean-900/10"
-            style={{
-              backgroundImage: "url('/image/background_01.webp')",
-              backgroundPosition: 'center',
-              backgroundSize: 'cover',
-            }}
+            className="relative overflow-hidden rounded-2xl bg-ocean-700 bg-[length:200%] bg-[position:85%_93%] p-6 text-white shadow-lg shadow-ocean-900/10 sm:bg-cover sm:bg-[position:center_90%] sm:p-8"
+            // Same crop as the home banner: lane rope and water at the bottom of the photo
+            style={{ backgroundImage: "url('/image/background_01.webp')" }}
           >
-            <div className="absolute inset-0 bg-gradient-to-r from-ocean-700/95 via-ocean-600/90 to-cyan-500/70" />
+            <div className="absolute inset-0 bg-gradient-to-r from-ocean-700/95 via-ocean-600/80 to-ocean-600/30 sm:via-ocean-600/70 sm:to-transparent" />
             <div className="relative z-10 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
               <div>
                 <div className="flex items-center gap-2 text-cyan-50 text-sm font-bold mb-1.5">

@@ -15,6 +15,14 @@ const AuthContext = createContext<AuthContextType>({
   logout: async () => {},
 });
 
+/** Any visitor can hold a Supabase account, so admin rights come from the admins table. RLS enforces the same rule. */
+const isInAdminList = async (userId: string): Promise<boolean> => {
+  const { data, error } = await supabase!.from('admins').select('user_id').eq('user_id', userId).maybeSingle();
+  if (error?.code === 'PGRST205') return true; // add_admins.sql has not been run yet: keep the old behavior
+  if (error) throw error;
+  return Boolean(data);
+};
+
 export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const [isAdmin, setIsAdmin] = useState<boolean>(() => {
     return localStorage.getItem('swim_log_is_admin') === 'true';
@@ -23,33 +31,34 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     return localStorage.getItem('swim_log_admin_email') || null;
   });
 
-  useEffect(() => {
-    if (isSupabaseConfigured && supabase) {
-      supabase.auth.getSession().then(({ data: { session } }) => {
-        if (session?.user) {
-          setIsAdmin(true);
-          setUserEmail(session.user.email || null);
-          localStorage.setItem('swim_log_is_admin', 'true');
-          if (session.user.email) localStorage.setItem('swim_log_admin_email', session.user.email);
-        }
-      });
-
-      const { data: { subscription } } = supabase.auth.onAuthStateChange((_event, session) => {
-        if (session?.user) {
-          setIsAdmin(true);
-          setUserEmail(session.user.email || null);
-          localStorage.setItem('swim_log_is_admin', 'true');
-          if (session.user.email) localStorage.setItem('swim_log_admin_email', session.user.email);
-        } else {
-          setIsAdmin(false);
-          setUserEmail(null);
-          localStorage.removeItem('swim_log_is_admin');
-          localStorage.removeItem('swim_log_admin_email');
-        }
-      });
-
-      return () => subscription.unsubscribe();
+  const applyAdmin = (email: string | null) => {
+    setIsAdmin(email !== null);
+    setUserEmail(email);
+    if (email !== null) {
+      localStorage.setItem('swim_log_is_admin', 'true');
+      localStorage.setItem('swim_log_admin_email', email);
+    } else {
+      localStorage.removeItem('swim_log_is_admin');
+      localStorage.removeItem('swim_log_admin_email');
     }
+  };
+
+  useEffect(() => {
+    if (!isSupabaseConfigured || !supabase) return;
+    const { data: { subscription } } = supabase.auth.onAuthStateChange((_event, session) => {
+      const user = session?.user;
+      if (!user) {
+        applyAdmin(null);
+        return;
+      }
+      // Deferred: Supabase calls made inside this callback would deadlock
+      setTimeout(() => {
+        isInAdminList(user.id)
+          .then((ok) => applyAdmin(ok ? user.email || '' : null))
+          .catch(console.error); // offline: keep the last known state
+      }, 0);
+    });
+    return () => subscription.unsubscribe();
   }, []);
 
   const login = async (email: string, password: string): Promise<{ success: boolean; error?: string }> => {
@@ -66,17 +75,22 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
             : error.message,
         };
       }
-      setIsAdmin(true);
-      setUserEmail(data.user?.email || email);
+      try {
+        if (!(await isInAdminList(data.user.id))) {
+          await supabase.auth.signOut();
+          return { success: false, error: '관리자 권한이 없는 계정입니다.' };
+        }
+      } catch (err) {
+        console.error(err);
+        return { success: false, error: '관리자 권한을 확인하지 못했습니다. 잠시 후 다시 시도해주세요.' };
+      }
+      applyAdmin(data.user.email || email);
       return { success: true };
     }
 
     // Demo/Local Mode fallback for admin (demo login)
     if (password === 'admin1234' || (email === 'admin@swimlog.com' && password === 'admin1234')) {
-      setIsAdmin(true);
-      setUserEmail(email);
-      localStorage.setItem('swim_log_is_admin', 'true');
-      localStorage.setItem('swim_log_admin_email', email);
+      applyAdmin(email);
       return { success: true };
     }
 
@@ -87,10 +101,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     if (isSupabaseConfigured && supabase) {
       await supabase.auth.signOut();
     }
-    setIsAdmin(false);
-    setUserEmail(null);
-    localStorage.removeItem('swim_log_is_admin');
-    localStorage.removeItem('swim_log_admin_email');
+    applyAdmin(null);
   };
 
   return (

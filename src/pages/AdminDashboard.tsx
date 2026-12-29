@@ -9,6 +9,7 @@ import {
   MapPin,
   Calendar as CalendarIcon,
   Megaphone,
+  UserCog,
   LogOut,
   Loader2,
 } from 'lucide-react';
@@ -16,6 +17,7 @@ import { IconPool, IconSwimming } from '@tabler/icons-react';
 import { workoutService } from '../services/workoutService';
 import { WorkoutWithDetails, ClassInfo, Pool } from '../types/database';
 import { toast } from 'sonner';
+import { AdminsPanel } from '../components/Admin/AdminsPanel';
 import { CalendarNotesPanel } from '../components/Admin/CalendarNotesPanel';
 import { Modal } from '../components/ui/Modal';
 import { useConfirmDelete } from '../components/ui/ConfirmDelete';
@@ -28,7 +30,7 @@ export const AdminDashboard: React.FC = () => {
   const navigate = useNavigate();
   const confirmDelete = useConfirmDelete();
 
-  const [activeTab, setActiveTab] = useState<'workouts' | 'classes' | 'pools' | 'notes'>('workouts');
+  const [activeTab, setActiveTab] = useState<'workouts' | 'classes' | 'pools' | 'notes' | 'admins'>('workouts');
   const [workouts, setWorkouts] = useState<WorkoutWithDetails[]>([]);
   const [classes, setClasses] = useState<ClassInfo[]>([]);
   const [pools, setPools] = useState<Pool[]>([]);
@@ -292,6 +294,15 @@ export const AdminDashboard: React.FC = () => {
           <Megaphone className="h-4 w-4" />
           공지·휴일 관리
         </button>
+        <button
+          onClick={() => setActiveTab('admins')}
+          className={`inline-flex items-center justify-center gap-1.5 whitespace-nowrap px-2 py-2.5 sm:px-4 rounded-xl text-sm font-bold transition ${
+            activeTab === 'admins' ? 'bg-ocean-600 text-white shadow-xs' : 'bg-white text-slate-600 hover:bg-slate-100'
+          }`}
+        >
+          <UserCog className="h-4 w-4" />
+          관리자 관리
+        </button>
       </div>
 
       {activeTab === 'workouts' && (
@@ -455,6 +466,7 @@ export const AdminDashboard: React.FC = () => {
       )}
 
       {activeTab === 'notes' && <CalendarNotesPanel />}
+      {activeTab === 'admins' && <AdminsPanel />}
 
       {classModalOpen && (
         <Modal title={editingClass ? '수업 수정' : '새 수업 추가'} size="xl" onClose={() => setClassModalOpen(false)}>
