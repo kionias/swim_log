@@ -17,14 +17,17 @@ import { workoutService, uploadOgImage } from '../services/workoutService';
 import { Pool, ClassInfo } from '../types/database';
 import { useAuth } from '../context/AuthContext';
 import { calculateTotalDistance, formatDistance } from '../utils/distance';
+import { formatDateKey } from '../utils/date';
 import { getRandomQuote } from '../utils/quotes';
-import { toPng } from 'html-to-image';
+import { toJpeg } from 'html-to-image';
 import html2canvas from 'html2canvas';
 
 interface SetFormState {
   sequence: number;
   content: string;
   distance: number;
+  uses_fins: boolean;
+  uses_snorkel: boolean;
 }
 
 export const WorkoutEditor: React.FC = () => {
@@ -34,7 +37,8 @@ export const WorkoutEditor: React.FC = () => {
   const { isAdmin } = useAuth();
 
   const isEdit = Boolean(id);
-  const defaultDate = searchParams.get('date') || new Date().toISOString().split('T')[0];
+  const today = new Date();
+  const defaultDate = searchParams.get('date') || formatDateKey(today.getFullYear(), today.getMonth() + 1, today.getDate());
 
   const [workoutDate, setWorkoutDate] = useState(defaultDate);
   const [poolId, setPoolId] = useState('');
@@ -43,7 +47,7 @@ export const WorkoutEditor: React.FC = () => {
   const [memo, setMemo] = useState('');
   const [quote, setQuote] = useState('');
   const [sets, setSets] = useState<SetFormState[]>([
-    { sequence: 1, content: '웜업 자유형', distance: 200 }
+    { sequence: 1, content: '웜업 자유형', distance: 200, uses_fins: false, uses_snorkel: false }
   ]);
 
   const [pools, setPools] = useState<Pool[]>([]);
@@ -84,6 +88,8 @@ export const WorkoutEditor: React.FC = () => {
               sequence: s.sequence || idx + 1,
               content: s.description || '',
               distance: s.distance,
+              uses_fins: Boolean(s.uses_fins),
+              uses_snorkel: Boolean(s.uses_snorkel),
             })));
           }
         }
@@ -105,6 +111,8 @@ export const WorkoutEditor: React.FC = () => {
         sequence: prev.length + 1,
         content: '',
         distance: 200,
+        uses_fins: false,
+        uses_snorkel: false,
       }
     ]);
   };
@@ -151,34 +159,33 @@ export const WorkoutEditor: React.FC = () => {
   const totalDistance = calculateTotalDistance(sets);
 
   /**
-   * Renders the hidden OG card to PNG, uploads to Supabase Storage,
+   * Renders the hidden OG card to JPEG (about 1/10 of the PNG size), uploads to Supabase Storage,
    * and returns the public URL (or null on failure).
    */
   const generateAndUploadOgImage = async (dateStr: string): Promise<string | null> => {
     if (!hiddenImageRef.current) return null;
     try {
-      // Wait for fonts/images to settle
+      // Wait for fonts to settle
       if (document.fonts && document.fonts.ready) {
         await document.fonts.ready;
       }
-      await new Promise<void>((resolve) => setTimeout(resolve, 200));
 
       let dataUrl = '';
       try {
-        dataUrl = await toPng(hiddenImageRef.current, {
-          pixelRatio: 1.5,
-          cacheBust: true,
+        dataUrl = await toJpeg(hiddenImageRef.current, {
+          quality: 0.85,
+          pixelRatio: 1,
           width: 1200,
           height: 630,
         });
       } catch (err) {
-        console.warn('toPng failed, falling back to html2canvas', err);
+        console.warn('toJpeg failed, falling back to html2canvas', err);
       }
 
-      // If toPng failed or returned empty/too small, fallback to html2canvas
+      // If toJpeg failed or returned empty/too small, fallback to html2canvas
       if (!dataUrl || dataUrl.length < 1000) {
         const canvas = await html2canvas(hiddenImageRef.current, {
-          scale: 1.5,
+          scale: 1,
           useCORS: true,
           allowTaint: false,
           width: 1200,
@@ -186,7 +193,7 @@ export const WorkoutEditor: React.FC = () => {
           backgroundColor: '#041726',
           logging: false,
         });
-        dataUrl = canvas.toDataURL('image/png', 0.9);
+        dataUrl = canvas.toDataURL('image/jpeg', 0.85);
       }
 
       const publicUrl = await uploadOgImage(dateStr, dataUrl);
@@ -226,6 +233,8 @@ export const WorkoutEditor: React.FC = () => {
           sequence: set.sequence,
           distance: set.distance,
           description: set.content,
+          uses_fins: set.uses_fins,
+          uses_snorkel: set.uses_snorkel,
         }))
       );
 
@@ -457,6 +466,20 @@ export const WorkoutEditor: React.FC = () => {
                   </div>
 
                 </div>
+
+                <div className="flex gap-5">
+                  {([['uses_fins', '오리발'], ['uses_snorkel', '스노클']] as const).map(([field, label]) => (
+                    <label key={field} className="flex cursor-pointer items-center gap-2 py-1.5 text-xs font-bold text-slate-700">
+                      <input
+                        type="checkbox"
+                        checked={set[field]}
+                        onChange={(e) => handleSetChange(index, field, e.target.checked)}
+                        className="h-4 w-4 accent-ocean-600"
+                      />
+                      {label}
+                    </label>
+                  ))}
+                </div>
               </div>
             ))}
           </div>
@@ -482,7 +505,7 @@ export const WorkoutEditor: React.FC = () => {
           <button
             type="submit"
             disabled={saving}
-            className="flex-2 py-3 px-4 rounded-xl bg-ocean-600 hover:bg-ocean-700 text-white text-xs font-bold shadow-md shadow-ocean-600/25 transition flex items-center justify-center gap-2 disabled:opacity-50"
+            className="flex-[2] py-3 px-4 rounded-xl bg-ocean-600 hover:bg-ocean-700 text-white text-xs font-bold shadow-md shadow-ocean-600/25 transition flex items-center justify-center gap-2 disabled:opacity-50"
           >
             {saving ? (
               <>
@@ -521,7 +544,7 @@ export const WorkoutEditor: React.FC = () => {
             height: '630px',
             overflow: 'hidden',
             backgroundColor: '#041726',
-            backgroundImage: "url('/image/og_tag_image_01.png')",
+            backgroundImage: "url('/image/og_card_bg.webp')",
             backgroundPosition: 'center',
             backgroundSize: 'cover',
             fontFamily: "Pretendard, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif",

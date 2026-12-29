@@ -1,7 +1,8 @@
 import React from 'react';
-import { useNavigate } from 'react-router-dom';
+import { Link, useLocation } from 'react-router-dom';
 import { ChevronLeft, ChevronRight, RotateCcw } from 'lucide-react';
-import { generateCalendarDays, formatYearMonth } from '../../utils/date';
+import { generateCalendarDays, formatKoreanDate, formatYearMonth } from '../../utils/date';
+import { getHolidays } from '../../utils/holidays';
 import { formatDistance } from '../../utils/distance';
 import { DailySummary } from '../../types/database';
 
@@ -24,12 +25,8 @@ export const Calendar: React.FC<CalendarProps> = ({
   onToday,
   dailySummaries,
 }) => {
-  const navigate = useNavigate();
+  const { search } = useLocation();
   const calendarDays = generateCalendarDays(year, month);
-
-  const handleDayClick = (dateKey: string) => {
-    navigate(`/workouts/${dateKey}`);
-  };
 
   return (
     <div className="bg-white rounded-2xl border border-slate-200/80 shadow-xs overflow-hidden">
@@ -47,7 +44,7 @@ export const Calendar: React.FC<CalendarProps> = ({
         <div className="flex items-center gap-1.5">
           <button
             onClick={onToday}
-            className="flex items-center gap-1 px-3 py-1.5 rounded-xl border border-slate-200 text-xs font-bold text-slate-700 hover:bg-slate-50 transition"
+            className="flex items-center gap-1 px-3 py-2.5 rounded-xl border border-slate-200 text-xs font-bold text-slate-700 hover:bg-slate-50 transition"
           >
             <RotateCcw className="w-3.5 h-3.5" />
             <span>오늘</span>
@@ -56,14 +53,14 @@ export const Calendar: React.FC<CalendarProps> = ({
             <button
               onClick={onPrevMonth}
               aria-label="이전 달"
-              className="p-2 text-slate-600 hover:bg-slate-100 transition border-r border-slate-200"
+              className="p-2.5 text-slate-600 hover:bg-slate-100 transition border-r border-slate-200"
             >
               <ChevronLeft className="w-4 h-4" />
             </button>
             <button
               onClick={onNextMonth}
               aria-label="다음 달"
-              className="p-2 text-slate-600 hover:bg-slate-100 transition"
+              className="p-2.5 text-slate-600 hover:bg-slate-100 transition"
             >
               <ChevronRight className="w-4 h-4" />
             </button>
@@ -98,28 +95,32 @@ export const Calendar: React.FC<CalendarProps> = ({
         {calendarDays.map((day) => {
           const summary = dailySummaries[day.dateKey];
           const hasWorkout = summary && summary.total_distance > 0;
-          const isSun = day.dayOfWeek === 0;
+          const holiday = getHolidays(Number(day.dateKey.slice(0, 4)))[day.dateKey];
+          const isRed = day.dayOfWeek === 0 || Boolean(holiday);
           const isSat = day.dayOfWeek === 6;
 
           return (
-            <div
+            <Link
               key={day.dateKey}
-              onClick={() => handleDayClick(day.dateKey)}
-              className={`min-h-[85px] sm:min-h-[105px] p-2 flex flex-col justify-between transition-all cursor-pointer select-none group relative ${
+              to={`/workouts/${day.dateKey}`}
+              state={{ from: search }}
+              aria-label={`${formatKoreanDate(day.dateKey)}, ${holiday ? `${holiday}, ` : ''}${hasWorkout ? formatDistance(summary.total_distance) : '기록 없음'}`}
+              aria-current={day.isToday ? 'date' : undefined}
+              className={`min-h-[72px] sm:min-h-[105px] py-1.5 sm:p-2 flex flex-col justify-between transition-all select-none group relative focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ocean-600 ${
                 !day.isCurrentMonth
                   ? 'bg-slate-50/30 opacity-35'
                   : hasWorkout
-                  ? 'bg-ocean-50/30 hover:bg-ocean-100/50'
+                  ? 'bg-ocean-50 hover:bg-ocean-100'
                   : 'bg-white hover:bg-slate-50'
               }`}
             >
               {/* Day number top bar */}
-              <div className="flex items-center justify-between">
+              <div className="flex items-center justify-between px-0.5 sm:px-0">
                 <span
                   className={`text-xs sm:text-sm font-extrabold leading-none inline-flex items-center justify-center w-6 h-6 rounded-full transition-transform group-hover:scale-105 ${
                     day.isToday
                       ? 'bg-ocean-600 text-white shadow-xs font-black'
-                      : isSun
+                      : isRed
                       ? 'text-rose-600'
                       : isSat
                       ? 'text-ocean-600'
@@ -142,17 +143,21 @@ export const Calendar: React.FC<CalendarProps> = ({
                 )}
               </div>
 
+              {holiday && (
+                <span className="px-0.5 text-center text-[10px] font-bold leading-tight text-rose-600 sm:px-0 sm:text-left sm:text-xs">
+                  {holiday}
+                </span>
+              )}
+
               {/* Distance content */}
-              <div className="mt-2 text-center">
+              <div className="mt-auto text-center">
                 {hasWorkout && (
-                  <div className="py-1 px-1.5 rounded-md text-center">
-                    <span className="block text-xs sm:text-sm font-black text-ocean-700 tracking-tight">
-                      {formatDistance(summary.total_distance)}
-                    </span>
-                  </div>
+                  <span className="block py-1 text-[11px] sm:text-sm font-black text-ocean-700 tracking-tighter sm:tracking-tight">
+                    {formatDistance(summary.total_distance)}
+                  </span>
                 )}
               </div>
-            </div>
+            </Link>
           );
         })}
       </div>

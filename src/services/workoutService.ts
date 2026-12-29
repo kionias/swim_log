@@ -20,7 +20,7 @@ import { getQuoteForDate } from '../utils/quotes';
  */
 export async function uploadOgImage(dateStr: string, dataUrl: string): Promise<string | null> {
   try {
-    const fileName = `${dateStr}.png`;
+    const fileName = `${dateStr}.jpg`;
 
     // 1. If Supabase is configured, upload to Supabase Storage bucket 'og-images'
     if (isSupabaseConfigured && supabase) {
@@ -31,12 +31,12 @@ export async function uploadOgImage(dateStr: string, dataUrl: string): Promise<s
         for (let i = 0; i < binaryStr.length; i++) {
           bytes[i] = binaryStr.charCodeAt(i);
         }
-        const blob = new Blob([bytes], { type: 'image/png' });
+        const blob = new Blob([bytes], { type: 'image/jpeg' });
 
         const { data, error } = await supabase.storage
           .from('og-images')
           .upload(fileName, blob, {
-            contentType: 'image/png',
+            contentType: 'image/jpeg',
             upsert: true,
           });
 
@@ -293,7 +293,7 @@ export const workoutService = {
   async saveWorkout(
     workoutData: Omit<Workout, 'id' | 'total_distance'> & { id?: string },
     sets: Omit<WorkoutSet, 'id' | 'workout_id'>[]
-  ): Promise<WorkoutWithDetails> {
+  ): Promise<void> {
     const totalDistance = calculateTotalDistance(sets);
     const quote = workoutData.quote || getQuoteForDate(workoutData.workout_date);
 
@@ -316,8 +316,6 @@ export const workoutService = {
           })
           .eq('id', workoutId);
         if (wErr) throw wErr;
-
-        await supabase.from('workout_sets').delete().eq('workout_id', workoutId);
       } else {
         const { data: newW, error: wErr } = await supabase
           .from('workouts')
@@ -344,13 +342,26 @@ export const workoutService = {
           distance: Number(s.distance) || 0,
           laps: s.laps || null,
           description: s.description || '',
+          uses_fins: Boolean(s.uses_fins),
+          uses_snorkel: Boolean(s.uses_snorkel),
         }));
-        const { error: sErr } = await supabase.from('workout_sets').insert(setsToInsert);
+        const { data: inserted, error: sErr } = await supabase
+          .from('workout_sets')
+          .insert(setsToInsert)
+          .select('id');
         if (sErr) throw sErr;
-      }
 
-      const updatedList = await this.getAllWorkouts();
-      return updatedList.find((w) => w.id === workoutId)!;
+        // Remove the old sets only after the new ones are stored, so a failed save never loses them.
+        if (workoutData.id) {
+          const { error: dErr } = await supabase
+            .from('workout_sets')
+            .delete()
+            .eq('workout_id', workoutId)
+            .not('id', 'in', `(${inserted.map((s) => s.id).join(',')})`);
+          if (dErr) throw dErr;
+        }
+      }
+      return;
     }
 
     initLocalData();
@@ -369,6 +380,8 @@ export const workoutService = {
       distance: Number(s.distance) || 0,
       laps: s.laps,
       description: s.description || '',
+      uses_fins: Boolean(s.uses_fins),
+      uses_snorkel: Boolean(s.uses_snorkel),
     }));
 
     const existingIndex = list.findIndex((w) => w.id === workoutId);
@@ -415,7 +428,6 @@ export const workoutService = {
         console.error('Failed to save to localStorage even after pruning:', e);
       }
     }
-    return fullWorkout;
   },
 
   async deleteWorkout(id: string): Promise<void> {

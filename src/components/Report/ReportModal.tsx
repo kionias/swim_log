@@ -4,6 +4,7 @@ import { toPng } from 'html-to-image';
 import { X, Download, Loader2, MapPin, Waves, Quote, Sparkles } from 'lucide-react';
 import { WorkoutWithDetails } from '../../types/database';
 import { formatKoreanDate } from '../../utils/date';
+import { EquipmentBadges } from '../WorkoutCard/EquipmentBadges';
 import { formatDistance } from '../../utils/distance';
 
 interface ReportModalProps {
@@ -50,7 +51,6 @@ export const ReportModal: React.FC<ReportModalProps> = ({
         // Primary attempt: html-to-image with 3x pixel ratio
         dataUrl = await toPng(exportElement, {
           pixelRatio: 3,
-          cacheBust: true,
           quality: 1.0,
         });
       } catch (err) {
@@ -80,9 +80,24 @@ export const ReportModal: React.FC<ReportModalProps> = ({
   };
 
   useEffect(() => {
-    if (!isOpen || !downloadOnly || autoDownloadStarted.current) return;
+    if (!isOpen) {
+      autoDownloadStarted.current = false;
+      return;
+    }
+    if (!downloadOnly || autoDownloadStarted.current) return;
     autoDownloadStarted.current = true;
     void handleDownload().then(onClose);
+  }, [isOpen, downloadOnly]);
+
+  useEffect(() => {
+    if (!isOpen || downloadOnly) return;
+    const onKeyDown = (e: KeyboardEvent) => e.key === 'Escape' && onClose();
+    document.addEventListener('keydown', onKeyDown);
+    document.body.style.overflow = 'hidden';
+    return () => {
+      document.removeEventListener('keydown', onKeyDown);
+      document.body.style.overflow = '';
+    };
   }, [isOpen, downloadOnly]);
 
   if (!isOpen) return null;
@@ -93,7 +108,7 @@ export const ReportModal: React.FC<ReportModalProps> = ({
         isExport ? 'w-[800px] rounded-3xl p-10' : 'w-full max-w-[760px] rounded-2xl p-5 sm:p-8'
       }`}
       style={{
-        backgroundImage: "url('/image/background_01.png')",
+        backgroundImage: "url('/image/background_01.webp')",
         backgroundPosition: 'center',
         backgroundSize: 'cover',
       }}
@@ -106,7 +121,7 @@ export const ReportModal: React.FC<ReportModalProps> = ({
       {/* Main Content */}
       <div className="relative z-10 space-y-6">
         {/* Header */}
-        <div className="flex items-center justify-between border-b border-white/20 pb-5">
+        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-white/20 pb-5">
           <div>
             <div className="flex items-center gap-2">
               <div className="flex h-7 w-7 items-center justify-center rounded-lg bg-ocean-500 text-white font-black text-xs">
@@ -119,7 +134,7 @@ export const ReportModal: React.FC<ReportModalProps> = ({
             </p>
           </div>
           <div className="text-right">
-            <span className="rounded-lg border border-white/25 bg-white/10 px-3 py-1.5 text-xs font-extrabold tracking-wider text-white backdrop-blur-md">
+            <span className="inline-block whitespace-nowrap rounded-lg border border-white/25 bg-white/10 px-3 py-1.5 text-xs font-extrabold tracking-wider text-white backdrop-blur-md">
               {formatKoreanDate(dateStr, true)}
             </span>
           </div>
@@ -194,6 +209,7 @@ export const ReportModal: React.FC<ReportModalProps> = ({
                   <span className="font-semibold text-slate-800 break-words">
                     {set.description || '운동 내용 미입력'}
                   </span>
+                  <EquipmentBadges set={set} />
                 </div>
                 <div className="text-right">
                   <span className="font-black text-ocean-700">
@@ -238,33 +254,39 @@ export const ReportModal: React.FC<ReportModalProps> = ({
         className={`${
           downloadOnly
             ? 'pointer-events-none fixed -left-[10000px] top-0 opacity-0'
-            : 'fixed inset-0 z-[60] flex items-start justify-center overflow-y-auto bg-slate-900/70 p-2 pt-16 backdrop-blur-sm sm:p-4 sm:pt-20'
+            : 'fixed inset-0 !mt-0 z-[60] flex items-start justify-center overflow-y-auto bg-slate-900/70 p-2 backdrop-blur-sm sm:p-4'
         }`}
       >
-        <div className="my-2 flex max-h-[calc(100vh-5rem)] w-full max-w-3xl flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-2xl sm:my-4">
+        <div
+          role={downloadOnly ? undefined : 'dialog'}
+          aria-modal={downloadOnly ? undefined : true}
+          aria-label="운동 리포트 카드 미리보기"
+          aria-hidden={downloadOnly || undefined}
+          className="my-2 flex max-h-[calc(100dvh-2rem)] sm:max-h-[calc(100dvh-4rem)] w-full max-w-3xl flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-2xl sm:my-4">
           <div className="sticky top-0 z-20 flex shrink-0 items-center justify-between border-b border-slate-200 bg-white p-4">
             <div className="flex items-center gap-2 text-sm font-extrabold text-slate-800">
               <Sparkles className="h-4 w-4 text-ocean-600" />
-              <span>운동 리포트 카드 미리보기</span>
+              <span>리포트 카드</span>
             </div>
             <div className="flex items-center gap-2">
               <button
                 type="button"
                 onClick={handleDownload}
                 disabled={downloading}
-                className="inline-flex items-center gap-1.5 rounded-xl bg-ocean-600 px-4 py-2 text-xs font-bold text-white shadow-md shadow-ocean-600/20 transition hover:bg-ocean-700 disabled:opacity-50"
+                className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-xl bg-ocean-600 px-4 py-2 text-xs font-bold text-white shadow-md shadow-ocean-600/20 transition hover:bg-ocean-700 disabled:opacity-50"
               >
                 {downloading ? (
                   <Loader2 className="h-4 w-4 animate-spin" />
                 ) : (
                   <Download className="h-4 w-4" />
                 )}
-                <span>{downloading ? '고해상도 생성 중...' : 'PNG 다운로드'}</span>
+                <span>{downloading ? '생성 중...' : 'PNG 다운로드'}</span>
               </button>
               <button
                 type="button"
                 onClick={onClose}
-                className="rounded-lg p-2 text-slate-400 transition hover:bg-slate-100 hover:text-slate-600"
+                autoFocus={!downloadOnly}
+                className="rounded-lg p-2.5 text-slate-500 transition hover:bg-slate-100 hover:text-slate-600"
                 title="닫기"
               >
                 <X className="w-5 h-5" />

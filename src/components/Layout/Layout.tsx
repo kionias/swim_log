@@ -7,9 +7,9 @@ export const Layout: React.FC<{ children: React.ReactNode }> = ({ children }) =>
       <Navbar />
       <main
         className="relative flex-1 px-4 py-6 pb-24 sm:px-6 md:pb-12 bg-cover bg-center bg-fixed bg-no-repeat"
-        style={{ backgroundImage: "url('/image/background_01.png')" }}
+        style={{ backgroundImage: "url('/image/background_01.webp')" }}
       >
-        <div className="relative z-10 mx-auto w-full max-w-5xl">
+        <div className="mx-auto w-full max-w-5xl">
           {children}
         </div>
       </main>

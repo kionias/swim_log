@@ -356,6 +356,7 @@ export const AdminDashboard: React.FC = () => {
                     <button
                       type="button"
                       onClick={() => openEditClassModal(cls)}
+                      aria-label="수업 수정"
                       className="p-2 rounded-lg text-slate-500 hover:text-ocean-600 hover:bg-ocean-50 transition"
                     >
                       <Edit2 className="w-4 h-4" />
@@ -363,6 +364,7 @@ export const AdminDashboard: React.FC = () => {
                     <button
                       type="button"
                       onClick={() => deleteClass(cls.id)}
+                      aria-label="수업 삭제"
                       className="p-2 rounded-lg text-slate-500 hover:text-rose-600 hover:bg-rose-50 transition"
                     >
                       <Trash2 className="w-4 h-4" />
@@ -406,6 +408,7 @@ export const AdminDashboard: React.FC = () => {
                     <button
                       type="button"
                       onClick={() => openEditPoolModal(pool)}
+                      aria-label="수영장 수정"
                       className="p-2 rounded-lg text-slate-500 hover:text-ocean-600 hover:bg-ocean-50 transition"
                     >
                       <Edit2 className="w-4 h-4" />
@@ -413,6 +416,7 @@ export const AdminDashboard: React.FC = () => {
                     <button
                       type="button"
                       onClick={() => deletePool(pool.id)}
+                      aria-label="수영장 삭제"
                       className="p-2 rounded-lg text-slate-500 hover:text-rose-600 hover:bg-rose-50 transition"
                     >
                       <Trash2 className="w-4 h-4" />
@@ -428,11 +432,11 @@ export const AdminDashboard: React.FC = () => {
       )}
 
       {classModalOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/60 p-4 backdrop-blur-sm">
+        <div className="fixed inset-0 !mt-0 z-50 flex items-center justify-center bg-slate-900/60 p-4 backdrop-blur-sm">
           <div className="w-full max-w-xl rounded-3xl bg-white p-5 shadow-2xl">
             <div className="mb-4 flex items-center justify-between">
               <h3 className="text-lg font-black text-slate-900">{editingClass ? '수업 수정' : '새 수업 추가'}</h3>
-              <button type="button" onClick={() => setClassModalOpen(false)} className="rounded-full p-2 text-slate-400 hover:bg-slate-100 hover:text-slate-600">
+              <button type="button" onClick={() => setClassModalOpen(false)} aria-label="닫기" className="rounded-full p-2 text-slate-400 hover:bg-slate-100 hover:text-slate-600">
                 <X className="w-5 h-5" />
               </button>
             </div>
@@ -521,11 +525,11 @@ export const AdminDashboard: React.FC = () => {
       )}
 
       {poolModalOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/60 p-4 backdrop-blur-sm">
+        <div className="fixed inset-0 !mt-0 z-50 flex items-center justify-center bg-slate-900/60 p-4 backdrop-blur-sm">
           <div className="w-full max-w-md rounded-3xl bg-white p-5 shadow-2xl">
             <div className="mb-4 flex items-center justify-between">
               <h3 className="text-lg font-black text-slate-900">{editingPool ? '수영장 수정' : '새 수영장 등록'}</h3>
-              <button type="button" onClick={() => setPoolModalOpen(false)} className="rounded-full p-2 text-slate-400 hover:bg-slate-100 hover:text-slate-600">
+              <button type="button" onClick={() => setPoolModalOpen(false)} aria-label="닫기" className="rounded-full p-2 text-slate-400 hover:bg-slate-100 hover:text-slate-600">
                 <X className="w-5 h-5" />
               </button>
             </div>

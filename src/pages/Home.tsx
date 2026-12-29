@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { Link, useSearchParams } from 'react-router-dom';
+import { Link, useLocation, useSearchParams } from 'react-router-dom';
 import { MonthSummary } from '../components/Calendar/MonthSummary';
 import { ClassFilter } from '../components/Calendar/ClassFilter';
 import { Calendar } from '../components/Calendar/Calendar';
@@ -12,11 +12,15 @@ import { Loader2 } from 'lucide-react';
 
 export const Home: React.FC = () => {
   const [searchParams, setSearchParams] = useSearchParams();
+  const { search } = useLocation();
+  // Month, filter and view live in the URL so back/refresh/share keep them.
   const today = new Date();
-  const [year, setYear] = useState(today.getFullYear());
-  const [month, setMonth] = useState(today.getMonth() + 1);
-  const [selectedFilter, setSelectedFilter] = useState('all');
-  const [viewMode, setViewMode] = useState<'calendar' | 'list'>('calendar');
+  const monthParam = searchParams.get('month') || '';
+  const [year, month] = /^\d{4}-(0[1-9]|1[0-2])$/.test(monthParam)
+    ? monthParam.split('-').map(Number)
+    : [today.getFullYear(), today.getMonth() + 1];
+  const selectedFilter = searchParams.get('class') || 'all';
+  const viewMode = searchParams.get('view') === 'list' ? 'list' : 'calendar';
 
   const [classes, setClasses] = useState<ClassInfo[]>([]);
   const [workouts, setWorkouts] = useState<WorkoutWithDetails[]>([]);
@@ -34,20 +38,18 @@ export const Home: React.FC = () => {
     workoutService.getClasses().then(setClasses).catch(console.error);
   }, []);
 
-  useEffect(() => {
-    setSelectedFilter(searchParams.get('class') || 'all');
-  }, [searchParams]);
-
-  const handleClassFilterChange = (filterId: string) => {
-    setSelectedFilter(filterId);
+  const updateParam = (key: string, value: string | null) => {
     const nextParams = new URLSearchParams(searchParams);
-    if (filterId === 'all') {
-      nextParams.delete('class');
+    if (value) {
+      nextParams.set(key, value);
     } else {
-      nextParams.set('class', filterId);
+      nextParams.delete(key);
     }
-    setSearchParams(nextParams, { replace: true });
+    setSearchParams(nextParams, { replace: true, preventScrollReset: true });
   };
+
+  const handleClassFilterChange = (filterId: string) =>
+    updateParam('class', filterId === 'all' ? null : filterId);
 
   useEffect(() => {
     let isMounted = true;
@@ -89,29 +91,11 @@ export const Home: React.FC = () => {
     };
   }, [year, month, selectedFilter]);
 
-  const handlePrevMonth = () => {
-    if (month === 1) {
-      setYear((y) => y - 1);
-      setMonth(12);
-    } else {
-      setMonth((m) => m - 1);
-    }
-  };
-
-  const handleNextMonth = () => {
-    if (month === 12) {
-      setYear((y) => y + 1);
-      setMonth(1);
-    } else {
-      setMonth((m) => m + 1);
-    }
-  };
-
-  const handleToday = () => {
-    const today = new Date();
-    setYear(today.getFullYear());
-    setMonth(today.getMonth() + 1);
-  };
+  const goToMonth = (y: number, m: number) =>
+    updateParam('month', `${y}-${String(m).padStart(2, '0')}`);
+  const handlePrevMonth = () => (month === 1 ? goToMonth(year - 1, 12) : goToMonth(year, month - 1));
+  const handleNextMonth = () => (month === 12 ? goToMonth(year + 1, 1) : goToMonth(year, month + 1));
+  const handleToday = () => updateParam('month', null);
 
   const sortedWorkouts = [...workouts].sort((a, b) => b.workout_date.localeCompare(a.workout_date));
 
@@ -126,12 +110,12 @@ export const Home: React.FC = () => {
       <div
         className="relative overflow-hidden rounded-2xl bg-gradient-to-r from-ocean-900 via-ocean-800 to-slate-900 p-6 sm:p-8 text-white shadow-lg"
         style={{
-          backgroundImage: "url('/image/background_01.png')",
+          backgroundImage: "url('/image/background_01.webp')",
           backgroundPosition: 'center',
           backgroundSize: 'cover',
         }}
       >
-        <div className="absolute inset-0 bg-gradient-to-r from-ocean-950/85 via-ocean-900/70 to-transparent" />
+        <div className="absolute inset-0 bg-gradient-to-r from-ocean-950/90 via-ocean-900/75 to-ocean-800/40" />
         <div className="relative z-10 max-w-2xl">
           <span className="text-xs font-black uppercase tracking-widest text-cyan-300">
             Today's Swim Record
@@ -145,14 +129,17 @@ export const Home: React.FC = () => {
         </div>
       </div>
 
-      <MonthSummary stats={monthlyStats} monthName={formatYearMonth(year, month)} />
+      <div aria-busy={loading} className={`transition-opacity ${loading ? 'opacity-50' : ''}`}>
+        <MonthSummary stats={monthlyStats} monthName={formatYearMonth(year, month)} />
+      </div>
 
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-        <div className="inline-flex rounded-lg border border-slate-200 bg-white p-1 shadow-xs">
+        <div className="inline-flex self-start rounded-lg border border-slate-200 bg-white p-1 shadow-xs">
           <button
             type="button"
-            onClick={() => setViewMode('calendar')}
-            className={`px-4 py-1.5 text-xs font-extrabold rounded-md transition ${
+            onClick={() => updateParam('view', null)}
+            aria-pressed={viewMode === 'calendar'}
+            className={`px-4 py-2 text-xs font-extrabold rounded-md transition ${
               viewMode === 'calendar' ? 'bg-ocean-600 text-white shadow-xs' : 'text-slate-600 hover:bg-slate-50'
             }`}
           >
@@ -160,8 +147,9 @@ export const Home: React.FC = () => {
           </button>
           <button
             type="button"
-            onClick={() => setViewMode('list')}
-            className={`px-4 py-1.5 text-xs font-extrabold rounded-md transition ${
+            onClick={() => updateParam('view', 'list')}
+            aria-pressed={viewMode === 'list'}
+            className={`px-4 py-2 text-xs font-extrabold rounded-md transition ${
               viewMode === 'list' ? 'bg-ocean-600 text-white shadow-xs' : 'text-slate-600 hover:bg-slate-50'
             }`}
           >
@@ -176,7 +164,7 @@ export const Home: React.FC = () => {
         />
       </div>
 
-      {loading ? (
+      {loading && viewMode === 'list' ? (
         <div className="bg-white rounded-2xl border border-slate-200 p-16 flex flex-col items-center justify-center text-slate-400 gap-3">
           <Loader2 className="w-8 h-8 animate-spin text-ocean-600" />
           <span className="text-xs font-semibold">운동 기록을 불러오는 중...</span>
@@ -201,6 +189,7 @@ export const Home: React.FC = () => {
               <Link
                 key={workout.id}
                 to={`/workouts/${workout.workout_date}`}
+                state={{ from: search }}
                 className="block rounded-xl border border-slate-200/80 bg-white p-4 shadow-xs transition hover:border-ocean-300 hover:shadow-md"
               >
                 <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">

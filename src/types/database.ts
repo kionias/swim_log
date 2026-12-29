@@ -25,6 +25,8 @@ export interface WorkoutSet {
   distance: number; // in meters
   laps?: number;
   description?: string;
+  uses_fins?: boolean;
+  uses_snorkel?: boolean;
 }
 
 export interface Workout {

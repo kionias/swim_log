@@ -59,7 +59,12 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         password,
       });
       if (error) {
-        return { success: false, error: error.message };
+        return {
+          success: false,
+          error: error.message === 'Invalid login credentials'
+            ? '이메일 또는 비밀번호가 일치하지 않습니다.'
+            : error.message,
+        };
       }
       setIsAdmin(true);
       setUserEmail(data.user?.email || email);

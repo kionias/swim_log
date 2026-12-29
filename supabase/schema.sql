@@ -54,6 +54,8 @@ CREATE TABLE IF NOT EXISTS public.workout_sets (
   distance INTEGER NOT NULL,
   laps INTEGER,
   description TEXT,
+  uses_fins BOOLEAN NOT NULL DEFAULT false,
+  uses_snorkel BOOLEAN NOT NULL DEFAULT false,
   created_at TIMESTAMPTZ NOT NULL DEFAULT now()
 );
 

@@ -1,5 +1,6 @@
 import React from 'react';
 import { WorkoutSet } from '../../types/database';
+import { EquipmentBadges } from './EquipmentBadges';
 import { formatDistance } from '../../utils/distance';
 
 interface WorkoutSetListProps {
@@ -36,6 +37,7 @@ export const WorkoutSetList: React.FC<WorkoutSetListProps> = ({ sets }) => {
                 <span className="font-semibold text-slate-800 break-words">
                   {set.description || '운동 내용 미입력'}
                 </span>
+                <EquipmentBadges set={set} />
               </div>
               <div className="text-right">
                 <span className="font-black text-ocean-700">

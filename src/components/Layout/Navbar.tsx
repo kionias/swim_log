@@ -43,9 +43,11 @@ export const Navbar: React.FC = () => {
               <span className="font-black text-lg tracking-tight text-slate-900 group-hover:text-ocean-700 transition-colors">
                 SWIM LOG
               </span>
-              <span className="text-[10px] uppercase font-extrabold tracking-wider px-1.5 py-0.5 rounded-full bg-ocean-50 text-ocean-700 border border-ocean-100">
-                {isSupabaseConfigured ? 'Live DB' : 'Local'}
-              </span>
+              {!isSupabaseConfigured && (
+                <span className="text-[10px] uppercase font-extrabold tracking-wider px-1.5 py-0.5 rounded-full bg-ocean-50 text-ocean-700 border border-ocean-100">
+                  Local
+                </span>
+              )}
             </div>
           </Link>
 

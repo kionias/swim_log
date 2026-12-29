@@ -49,7 +49,7 @@ export const WorkoutCard: React.FC<WorkoutCardProps> = ({
 
         {/* Total distance for this specific workout & Admin actions */}
         <div className="flex items-center gap-3">
-          <div className="text-right">
+          <div className="sm:text-right">
             <span className="text-[10px] uppercase font-bold text-slate-400 block leading-none">
               DISTANCE
             </span>
