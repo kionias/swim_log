@@ -1,6 +1,7 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
-import { MapPin, Clock, Edit2, Trash2, BookOpen, Quote } from 'lucide-react';
+import { MapPin, Clock, Edit2, Trash2, Quote } from 'lucide-react';
+import { IconSwimming } from '@tabler/icons-react';
 import { WorkoutWithDetails } from '../../types/database';
 import { formatDistance, formatDuration } from '../../utils/distance';
 import { WorkoutSetList } from './WorkoutSetList';
@@ -30,7 +31,7 @@ export const WorkoutCard: React.FC<WorkoutCardProps> = ({
               {className}
             </span>
             {workout.class?.days && (
-              <span className="text-[11px] font-semibold text-slate-500">
+              <span className="text-xs font-semibold text-slate-500">
                 {workout.class.days}
               </span>
             )}
@@ -50,7 +51,7 @@ export const WorkoutCard: React.FC<WorkoutCardProps> = ({
         {/* Total distance for this specific workout & Admin actions */}
         <div className="flex items-center gap-3">
           <div className="sm:text-right">
-            <span className="text-[10px] uppercase font-bold text-slate-400 block leading-none">
+            <span className="text-xs uppercase font-bold text-slate-500 block leading-none">
               DISTANCE
             </span>
             <span className="text-2xl font-black text-ocean-600 tracking-tight">
@@ -85,7 +86,7 @@ export const WorkoutCard: React.FC<WorkoutCardProps> = ({
       <div className="p-4 sm:p-5">
         <div className="flex items-center justify-between mb-3">
           <h4 className="text-xs font-bold text-slate-500 uppercase tracking-wider flex items-center gap-1">
-            <BookOpen className="w-3.5 h-3.5 text-ocean-600" />
+            <IconSwimming className="w-4 h-4 text-ocean-600" />
             <span>운동 세트 ({workout.sets?.length || 0})</span>
           </h4>
         </div>
@@ -94,7 +95,7 @@ export const WorkoutCard: React.FC<WorkoutCardProps> = ({
 
         {/* Memo */}
         {workout.memo && (
-          <div className="mt-4 p-3 rounded-xl bg-slate-50 text-xs text-slate-600 leading-relaxed border border-slate-100">
+          <div className="mt-4 p-3 rounded-xl bg-slate-50 text-sm text-slate-600 leading-relaxed border border-slate-100">
             <span className="font-bold text-slate-700 block mb-0.5">운동 메모:</span>
             {workout.memo}
           </div>

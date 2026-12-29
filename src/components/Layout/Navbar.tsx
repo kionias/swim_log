@@ -44,7 +44,7 @@ export const Navbar: React.FC = () => {
                 SWIM LOG
               </span>
               {!isSupabaseConfigured && (
-                <span className="text-[10px] uppercase font-extrabold tracking-wider px-1.5 py-0.5 rounded-full bg-ocean-50 text-ocean-700 border border-ocean-100">
+                <span className="text-xs uppercase font-extrabold tracking-wider px-1.5 py-0.5 rounded-full bg-ocean-50 text-ocean-700 border border-ocean-100">
                   Local
                 </span>
               )}
@@ -75,7 +75,7 @@ export const Navbar: React.FC = () => {
               <>
                 <Link
                   to="/admin/workouts/new"
-                  className="hidden sm:inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-bold rounded-lg bg-ocean-600 text-white shadow-xs hover:bg-ocean-700 transition"
+                  className="hidden sm:inline-flex items-center gap-1.5 px-3 py-1.5 text-sm font-bold rounded-lg bg-ocean-600 text-white shadow-xs hover:bg-ocean-700 transition"
                 >
                   <PlusCircle className="w-3.5 h-3.5" />
                   <span>운동 추가</span>

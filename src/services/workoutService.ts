@@ -6,6 +6,7 @@ import {
   Pool,
   ClassInfo,
   MonthlyStats,
+  CalendarNote,
 } from '../types/database';
 import {
   INITIAL_POOLS,
@@ -65,6 +66,7 @@ const STORAGE_KEYS = {
   WORKOUTS: 'swim_log_workouts',
   CLASSES: 'swim_log_classes',
   POOLS: 'swim_log_pools',
+  CALENDAR_NOTES: 'swim_log_calendar_notes',
   VERSION: 'swim_log_data_version',
 };
 
@@ -441,6 +443,45 @@ export const workoutService = {
     const list: WorkoutWithDetails[] = JSON.parse(localStorage.getItem(STORAGE_KEYS.WORKOUTS) || '[]');
     const filtered = list.filter((w) => w.id !== id);
     localStorage.setItem(STORAGE_KEYS.WORKOUTS, JSON.stringify(filtered));
+  },
+
+  async getCalendarNotes(): Promise<CalendarNote[]> {
+    if (isSupabaseConfigured && supabase) {
+      const { data, error } = await supabase
+        .from('calendar_notes')
+        .select('id, start_date, end_date, is_holiday, note')
+        .order('start_date', { ascending: false });
+      if (error) throw error;
+      return data;
+    }
+
+    const list: CalendarNote[] = JSON.parse(localStorage.getItem(STORAGE_KEYS.CALENDAR_NOTES) || '[]');
+    return list.sort((a, b) => b.start_date.localeCompare(a.start_date));
+  },
+
+  async saveCalendarNote({ id, ...values }: Omit<CalendarNote, 'id'> & { id?: string }): Promise<void> {
+    if (isSupabaseConfigured && supabase) {
+      const { error } = id
+        ? await supabase.from('calendar_notes').update(values).eq('id', id)
+        : await supabase.from('calendar_notes').insert(values);
+      if (error) throw error;
+      return;
+    }
+
+    const others = (await this.getCalendarNotes()).filter((n) => n.id !== id);
+    const saved = { ...values, id: id || `note-${Date.now()}` };
+    localStorage.setItem(STORAGE_KEYS.CALENDAR_NOTES, JSON.stringify([...others, saved]));
+  },
+
+  async deleteCalendarNote(id: string): Promise<void> {
+    if (isSupabaseConfigured && supabase) {
+      const { error } = await supabase.from('calendar_notes').delete().eq('id', id);
+      if (error) throw error;
+      return;
+    }
+
+    const others = (await this.getCalendarNotes()).filter((n) => n.id !== id);
+    localStorage.setItem(STORAGE_KEYS.CALENDAR_NOTES, JSON.stringify(others));
   },
 
   async getMonthlyStats(year: number, month: number, classFilter?: string): Promise<MonthlyStats> {

@@ -59,6 +59,17 @@ CREATE TABLE IF NOT EXISTS public.workout_sets (
   created_at TIMESTAMPTZ NOT NULL DEFAULT now()
 );
 
+-- 4b. Notices and closures shown on the calendar (RLS policies: add_calendar_notes.sql)
+CREATE TABLE IF NOT EXISTS public.calendar_notes (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  start_date DATE NOT NULL,
+  end_date DATE NOT NULL,
+  is_holiday BOOLEAN NOT NULL DEFAULT true,
+  note TEXT NOT NULL,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+  CHECK (end_date >= start_date)
+);
+
 -- 5. updated_at behavior for workouts updated by the application.
 CREATE OR REPLACE FUNCTION public.set_updated_at()
 RETURNS TRIGGER

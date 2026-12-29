@@ -8,12 +8,17 @@ import {
   BookOpen,
   MapPin,
   Calendar as CalendarIcon,
+  Megaphone,
   LogOut,
   Loader2,
-  X,
 } from 'lucide-react';
+import { IconPool, IconSwimming } from '@tabler/icons-react';
 import { workoutService } from '../services/workoutService';
 import { WorkoutWithDetails, ClassInfo, Pool } from '../types/database';
+import { toast } from 'sonner';
+import { CalendarNotesPanel } from '../components/Admin/CalendarNotesPanel';
+import { Modal } from '../components/ui/Modal';
+import { useConfirmDelete } from '../components/ui/ConfirmDelete';
 import { useAuth } from '../context/AuthContext';
 import { formatDistance, formatDuration } from '../utils/distance';
 import { formatKoreanDate } from '../utils/date';
@@ -21,8 +26,9 @@ import { formatKoreanDate } from '../utils/date';
 export const AdminDashboard: React.FC = () => {
   const { isAdmin, userEmail, logout } = useAuth();
   const navigate = useNavigate();
+  const confirmDelete = useConfirmDelete();
 
-  const [activeTab, setActiveTab] = useState<'workouts' | 'classes' | 'pools'>('workouts');
+  const [activeTab, setActiveTab] = useState<'workouts' | 'classes' | 'pools' | 'notes'>('workouts');
   const [workouts, setWorkouts] = useState<WorkoutWithDetails[]>([]);
   const [classes, setClasses] = useState<ClassInfo[]>([]);
   const [pools, setPools] = useState<Pool[]>([]);
@@ -75,12 +81,13 @@ export const AdminDashboard: React.FC = () => {
   };
 
   const handleDeleteWorkout = async (id: string) => {
-    if (!window.confirm('정말 이 운동 기록을 삭제하시겠습니까?')) return;
+    if (!(await confirmDelete('운동 기록을 삭제할까요?', '세트 기록까지 함께 삭제되며 되돌릴 수 없습니다.'))) return;
     try {
       await workoutService.deleteWorkout(id);
+      toast.success('운동 기록을 삭제했습니다.');
       loadAll();
     } catch (err) {
-      alert('삭제 중 오류가 발생했습니다.');
+      toast.error('삭제 중 오류가 발생했습니다.');
     }
   };
 
@@ -120,7 +127,7 @@ export const AdminDashboard: React.FC = () => {
   const submitClassForm = async (event: React.FormEvent) => {
     event.preventDefault();
     if (!classForm.name.trim()) {
-      alert('수업명을 입력해주세요.');
+      toast.error('수업명을 입력해주세요.');
       return;
     }
 
@@ -132,21 +139,23 @@ export const AdminDashboard: React.FC = () => {
         description: classForm.description.trim(),
       });
       setClassModalOpen(false);
+      toast.success('수업을 저장했습니다.');
       await loadAll();
     } catch (error) {
       console.error(error);
-      alert('수업 저장 중 오류가 발생했습니다.');
+      toast.error('수업 저장 중 오류가 발생했습니다.');
     }
   };
 
   const deleteClass = async (id: string) => {
-    if (!window.confirm('해당 수업을 삭제하시겠습니까?')) return;
+    if (!(await confirmDelete('수업을 삭제할까요?', '이 수업으로 등록한 운동 기록은 남지만 수업 정보는 사라집니다.'))) return;
     try {
       await workoutService.deleteClass(id);
+      toast.success('수업을 삭제했습니다.');
       await loadAll();
     } catch (error) {
       console.error(error);
-      alert('수업 삭제 중 오류가 발생했습니다.');
+      toast.error('수업 삭제 중 오류가 발생했습니다.');
     }
   };
 
@@ -169,7 +178,7 @@ export const AdminDashboard: React.FC = () => {
   const submitPoolForm = async (event: React.FormEvent) => {
     event.preventDefault();
     if (!poolForm.name.trim()) {
-      alert('수영장 이름을 입력해주세요.');
+      toast.error('수영장 이름을 입력해주세요.');
       return;
     }
 
@@ -181,21 +190,23 @@ export const AdminDashboard: React.FC = () => {
         length: Number(poolForm.length) || 25,
       });
       setPoolModalOpen(false);
+      toast.success('수영장을 저장했습니다.');
       await loadAll();
     } catch (error) {
       console.error(error);
-      alert('수영장 저장 중 오류가 발생했습니다.');
+      toast.error('수영장 저장 중 오류가 발생했습니다.');
     }
   };
 
   const deletePool = async (id: string) => {
-    if (!window.confirm('해당 수영장을 삭제하시겠습니까?')) return;
+    if (!(await confirmDelete('수영장을 삭제할까요?', '이 수영장에 등록된 수업도 함께 삭제되며 되돌릴 수 없습니다.'))) return;
     try {
       await workoutService.deletePool(id);
+      toast.success('수영장을 삭제했습니다.');
       await loadAll();
     } catch (error) {
       console.error(error);
-      alert('수영장 삭제 중 오류가 발생했습니다.');
+      toast.error('수영장 삭제 중 오류가 발생했습니다.');
     }
   };
 
@@ -203,7 +214,7 @@ export const AdminDashboard: React.FC = () => {
     return (
       <div className="bg-white rounded-2xl border border-slate-200 p-16 flex flex-col items-center justify-center text-slate-400 gap-3">
         <Loader2 className="w-8 h-8 animate-spin text-ocean-600" />
-        <span className="text-xs font-semibold">관리자 데이터를 불러오는 중...</span>
+        <span className="text-sm font-semibold">관리자 데이터를 불러오는 중...</span>
       </div>
     );
   }
@@ -218,18 +229,18 @@ export const AdminDashboard: React.FC = () => {
           <div>
             <div className="flex items-center gap-2">
               <h1 className="text-lg sm:text-xl font-black text-slate-900">관리자 대시보드</h1>
-              <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800">
+              <span className="text-xs font-bold px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800">
                 Authenticated
               </span>
             </div>
-            <p className="text-xs text-slate-500 mt-0.5">접속 계정: {userEmail || 'admin'}</p>
+            <p className="text-sm text-slate-500 mt-0.5">접속 계정: {userEmail || 'admin'}</p>
           </div>
         </div>
 
         <div className="flex items-center gap-2">
           <Link
             to="/admin/workouts/new"
-            className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl bg-ocean-600 hover:bg-ocean-700 text-white text-xs font-bold shadow-md shadow-ocean-600/20 transition"
+            className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl bg-ocean-600 hover:bg-ocean-700 text-white text-sm font-bold shadow-md shadow-ocean-600/20 transition"
           >
             <PlusCircle className="w-4 h-4" />
             <span>새 운동 기록 등록</span>
@@ -244,30 +255,42 @@ export const AdminDashboard: React.FC = () => {
         </div>
       </div>
 
-      <div className="flex items-center gap-2 border-b border-slate-200 pb-3">
+      <div className="grid grid-cols-2 gap-2 border-b border-slate-200 pb-3 sm:flex">
         <button
           onClick={() => setActiveTab('workouts')}
-          className={`px-4 py-2 rounded-xl text-xs font-bold transition ${
-            activeTab === 'workouts' ? 'bg-ocean-600 text-white shadow-xs' : 'text-slate-600 hover:bg-slate-100'
+          className={`inline-flex items-center justify-center gap-1.5 whitespace-nowrap px-2 py-2.5 sm:px-4 rounded-xl text-sm font-bold transition ${
+            activeTab === 'workouts' ? 'bg-ocean-600 text-white shadow-xs' : 'bg-white text-slate-600 hover:bg-slate-100'
           }`}
         >
+          <IconSwimming className="h-4 w-4" />
           운동 기록 관리 ({workouts.length})
         </button>
         <button
           onClick={() => setActiveTab('classes')}
-          className={`px-4 py-2 rounded-xl text-xs font-bold transition ${
-            activeTab === 'classes' ? 'bg-ocean-600 text-white shadow-xs' : 'text-slate-600 hover:bg-slate-100'
+          className={`inline-flex items-center justify-center gap-1.5 whitespace-nowrap px-2 py-2.5 sm:px-4 rounded-xl text-sm font-bold transition ${
+            activeTab === 'classes' ? 'bg-ocean-600 text-white shadow-xs' : 'bg-white text-slate-600 hover:bg-slate-100'
           }`}
         >
+          <BookOpen className="h-4 w-4" />
           수업 목록 ({classes.length})
         </button>
         <button
           onClick={() => setActiveTab('pools')}
-          className={`px-4 py-2 rounded-xl text-xs font-bold transition ${
-            activeTab === 'pools' ? 'bg-ocean-600 text-white shadow-xs' : 'text-slate-600 hover:bg-slate-100'
+          className={`inline-flex items-center justify-center gap-1.5 whitespace-nowrap px-2 py-2.5 sm:px-4 rounded-xl text-sm font-bold transition ${
+            activeTab === 'pools' ? 'bg-ocean-600 text-white shadow-xs' : 'bg-white text-slate-600 hover:bg-slate-100'
           }`}
         >
+          <IconPool className="h-4 w-4" />
           수영장 목록 ({pools.length})
+        </button>
+        <button
+          onClick={() => setActiveTab('notes')}
+          className={`inline-flex items-center justify-center gap-1.5 whitespace-nowrap px-2 py-2.5 sm:px-4 rounded-xl text-sm font-bold transition ${
+            activeTab === 'notes' ? 'bg-ocean-600 text-white shadow-xs' : 'bg-white text-slate-600 hover:bg-slate-100'
+          }`}
+        >
+          <Megaphone className="h-4 w-4" />
+          공지·휴일 관리
         </button>
       </div>
 
@@ -280,7 +303,7 @@ export const AdminDashboard: React.FC = () => {
             </h2>
             <Link
               to="/admin/workouts/new"
-              className="text-xs font-bold text-ocean-600 hover:text-ocean-700 inline-flex items-center gap-1"
+              className="text-sm font-bold text-ocean-600 hover:text-ocean-700 inline-flex items-center gap-1"
             >
               <PlusCircle className="w-3.5 h-3.5" />
               <span>운동 추가</span>
@@ -295,12 +318,12 @@ export const AdminDashboard: React.FC = () => {
               >
                 <div>
                   <div className="flex items-center gap-2 mb-1">
-                    <span className="text-xs font-bold text-slate-800">{formatKoreanDate(w.workout_date, true)}</span>
-                    <span className="text-[11px] font-semibold px-2 py-0.5 rounded-md bg-ocean-100 text-ocean-800">
+                    <span className="text-sm font-bold text-slate-800">{formatKoreanDate(w.workout_date, true)}</span>
+                    <span className="text-xs font-semibold px-2 py-0.5 rounded-lg bg-ocean-100 text-ocean-800">
                       {w.class?.name || '자유수영'}
                     </span>
                   </div>
-                  <p className="text-xs text-slate-400">
+                  <p className="text-sm text-slate-500">
                     {w.pool?.name} · {formatDuration(w.duration_minutes)} · 세트 {w.sets?.length || 0}개
                   </p>
                 </div>
@@ -340,7 +363,7 @@ export const AdminDashboard: React.FC = () => {
             <button
               type="button"
               onClick={openAddClassModal}
-              className="inline-flex items-center gap-1 rounded-xl bg-ocean-600 px-3 py-2 text-xs font-bold text-white"
+              className="inline-flex items-center gap-1 rounded-xl bg-ocean-600 px-3 py-2 text-sm font-bold text-white"
             >
               <PlusCircle className="w-3.5 h-3.5" />
               새 수업 추가
@@ -371,11 +394,11 @@ export const AdminDashboard: React.FC = () => {
                     </button>
                   </div>
                 </div>
-                <div className="flex items-center justify-between text-[11px] font-bold px-2 py-0.5 rounded bg-ocean-100 text-ocean-700 w-fit">
+                <div className="flex items-center justify-between text-xs font-bold px-2 py-0.5 rounded-lg bg-ocean-100 text-ocean-700 w-fit">
                   {cls.days}
                 </div>
-                <p className="text-xs text-slate-500 mt-2">시간: {cls.start_time} ~ {cls.end_time}</p>
-                {cls.description && <p className="text-xs text-slate-400 mt-1">{cls.description}</p>}
+                <p className="text-sm text-slate-500 mt-2">시간: {cls.start_time} ~ {cls.end_time}</p>
+                {cls.description && <p className="text-sm text-slate-500 mt-1">{cls.description}</p>}
               </div>
             ))}
           </div>
@@ -392,7 +415,7 @@ export const AdminDashboard: React.FC = () => {
             <button
               type="button"
               onClick={openAddPoolModal}
-              className="inline-flex items-center gap-1 rounded-xl bg-ocean-600 px-3 py-2 text-xs font-bold text-white"
+              className="inline-flex items-center gap-1 rounded-xl bg-ocean-600 px-3 py-2 text-sm font-bold text-white"
             >
               <PlusCircle className="w-3.5 h-3.5" />
               새 수영장 등록
@@ -423,161 +446,145 @@ export const AdminDashboard: React.FC = () => {
                     </button>
                   </div>
                 </div>
-                <p className="text-xs text-slate-500">위치: {pool.location || '미입력'}</p>
-                <p className="text-xs text-slate-500 mt-1">길이: {pool.length}m</p>
+                <p className="text-sm text-slate-500">위치: {pool.location || '미입력'}</p>
+                <p className="text-sm text-slate-500 mt-1">길이: {pool.length}m</p>
               </div>
             ))}
           </div>
         </div>
       )}
 
+      {activeTab === 'notes' && <CalendarNotesPanel />}
+
       {classModalOpen && (
-        <div className="fixed inset-0 !mt-0 z-50 flex items-center justify-center bg-slate-900/60 p-4 backdrop-blur-sm">
-          <div className="w-full max-w-xl rounded-3xl bg-white p-5 shadow-2xl">
-            <div className="mb-4 flex items-center justify-between">
-              <h3 className="text-lg font-black text-slate-900">{editingClass ? '수업 수정' : '새 수업 추가'}</h3>
-              <button type="button" onClick={() => setClassModalOpen(false)} aria-label="닫기" className="rounded-full p-2 text-slate-400 hover:bg-slate-100 hover:text-slate-600">
-                <X className="w-5 h-5" />
-              </button>
+        <Modal title={editingClass ? '수업 수정' : '새 수업 추가'} size="xl" onClose={() => setClassModalOpen(false)}>
+          <form onSubmit={submitClassForm} className="space-y-4 p-5">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <div className="sm:col-span-2">
+                <label className="mb-1 block text-sm font-bold text-slate-700">수업명</label>
+                <input
+                  value={classForm.name}
+                  onChange={(event) => setClassForm((prev) => ({ ...prev, name: event.target.value }))}
+                  className="w-full rounded-xl border border-slate-200 px-3 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-ocean-500"
+                  placeholder="예: 저녁 수영 8시 연수반"
+                />
+              </div>
+              <div>
+                <label className="mb-1 block text-sm font-bold text-slate-700">수영장</label>
+                <select
+                  value={classForm.pool_id}
+                  onChange={(event) => setClassForm((prev) => ({ ...prev, pool_id: event.target.value }))}
+                  className="w-full rounded-xl border border-slate-200 px-3 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-ocean-500"
+                >
+                  {pools.map((pool) => (
+                    <option key={pool.id} value={pool.id}>{pool.name}</option>
+                  ))}
+                </select>
+              </div>
+              <div>
+                <label className="mb-1 block text-sm font-bold text-slate-700">운영 요일</label>
+                <input
+                  value={classForm.days}
+                  onChange={(event) => setClassForm((prev) => ({ ...prev, days: event.target.value }))}
+                  className="w-full rounded-xl border border-slate-200 px-3 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-ocean-500"
+                  placeholder="예: 월수금"
+                />
+              </div>
+              <div>
+                <label className="mb-1 block text-sm font-bold text-slate-700">시작 시간</label>
+                <input
+                  type="time"
+                  value={classForm.start_time}
+                  onChange={(event) => setClassForm((prev) => ({ ...prev, start_time: event.target.value }))}
+                  className="w-full rounded-xl border border-slate-200 px-3 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-ocean-500"
+                />
+              </div>
+              <div>
+                <label className="mb-1 block text-sm font-bold text-slate-700">종료 시간</label>
+                <input
+                  type="time"
+                  value={classForm.end_time}
+                  onChange={(event) => setClassForm((prev) => ({ ...prev, end_time: event.target.value }))}
+                  className="w-full rounded-xl border border-slate-200 px-3 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-ocean-500"
+                />
+              </div>
+              <div className="sm:col-span-2">
+                <label className="mb-1 block text-sm font-bold text-slate-700">설명</label>
+                <textarea
+                  value={classForm.description}
+                  onChange={(event) => setClassForm((prev) => ({ ...prev, description: event.target.value }))}
+                  rows={3}
+                  className="w-full rounded-xl border border-slate-200 px-3 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-ocean-500"
+                  placeholder="수업 소개를 입력하세요."
+                />
+              </div>
+              <label className="flex items-center gap-2 text-sm text-slate-700">
+                <input
+                  type="checkbox"
+                  checked={classForm.is_active}
+                  onChange={(event) => setClassForm((prev) => ({ ...prev, is_active: event.target.checked }))}
+                />
+                운영 중
+              </label>
             </div>
 
-            <form onSubmit={submitClassForm} className="space-y-4">
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                <div className="sm:col-span-2">
-                  <label className="mb-1 block text-xs font-bold text-slate-700">수업명</label>
-                  <input
-                    value={classForm.name}
-                    onChange={(event) => setClassForm((prev) => ({ ...prev, name: event.target.value }))}
-                    className="w-full rounded-xl border border-slate-200 px-3 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-ocean-500"
-                    placeholder="예: 저녁 수영 8시 연수반"
-                  />
-                </div>
-                <div>
-                  <label className="mb-1 block text-xs font-bold text-slate-700">수영장</label>
-                  <select
-                    value={classForm.pool_id}
-                    onChange={(event) => setClassForm((prev) => ({ ...prev, pool_id: event.target.value }))}
-                    className="w-full rounded-xl border border-slate-200 px-3 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-ocean-500"
-                  >
-                    {pools.map((pool) => (
-                      <option key={pool.id} value={pool.id}>{pool.name}</option>
-                    ))}
-                  </select>
-                </div>
-                <div>
-                  <label className="mb-1 block text-xs font-bold text-slate-700">운영 요일</label>
-                  <input
-                    value={classForm.days}
-                    onChange={(event) => setClassForm((prev) => ({ ...prev, days: event.target.value }))}
-                    className="w-full rounded-xl border border-slate-200 px-3 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-ocean-500"
-                    placeholder="예: 월수금"
-                  />
-                </div>
-                <div>
-                  <label className="mb-1 block text-xs font-bold text-slate-700">시작 시간</label>
-                  <input
-                    type="time"
-                    value={classForm.start_time}
-                    onChange={(event) => setClassForm((prev) => ({ ...prev, start_time: event.target.value }))}
-                    className="w-full rounded-xl border border-slate-200 px-3 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-ocean-500"
-                  />
-                </div>
-                <div>
-                  <label className="mb-1 block text-xs font-bold text-slate-700">종료 시간</label>
-                  <input
-                    type="time"
-                    value={classForm.end_time}
-                    onChange={(event) => setClassForm((prev) => ({ ...prev, end_time: event.target.value }))}
-                    className="w-full rounded-xl border border-slate-200 px-3 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-ocean-500"
-                  />
-                </div>
-                <div className="sm:col-span-2">
-                  <label className="mb-1 block text-xs font-bold text-slate-700">설명</label>
-                  <textarea
-                    value={classForm.description}
-                    onChange={(event) => setClassForm((prev) => ({ ...prev, description: event.target.value }))}
-                    rows={3}
-                    className="w-full rounded-xl border border-slate-200 px-3 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-ocean-500"
-                    placeholder="수업 소개를 입력하세요."
-                  />
-                </div>
-                <label className="flex items-center gap-2 text-sm text-slate-700">
-                  <input
-                    type="checkbox"
-                    checked={classForm.is_active}
-                    onChange={(event) => setClassForm((prev) => ({ ...prev, is_active: event.target.checked }))}
-                  />
-                  운영 중
-                </label>
-              </div>
-
-              <div className="flex justify-end gap-2 pt-2">
-                <button type="button" onClick={() => setClassModalOpen(false)} className="rounded-xl border border-slate-200 px-4 py-2 text-sm font-bold text-slate-600">
-                  취소
-                </button>
-                <button type="submit" className="rounded-xl bg-ocean-600 px-4 py-2 text-sm font-bold text-white">
-                  {editingClass ? '수정 저장' : '추가하기'}
-                </button>
-              </div>
-            </form>
-          </div>
-        </div>
+            <div className="flex justify-end gap-2 pt-2">
+              <button type="button" onClick={() => setClassModalOpen(false)} className="rounded-xl border border-slate-200 px-4 py-2 text-sm font-bold text-slate-600">
+                취소
+              </button>
+              <button type="submit" className="rounded-xl bg-ocean-600 px-4 py-2 text-sm font-bold text-white">
+                {editingClass ? '수정 저장' : '추가하기'}
+              </button>
+            </div>
+          </form>
+        </Modal>
       )}
 
       {poolModalOpen && (
-        <div className="fixed inset-0 !mt-0 z-50 flex items-center justify-center bg-slate-900/60 p-4 backdrop-blur-sm">
-          <div className="w-full max-w-md rounded-3xl bg-white p-5 shadow-2xl">
-            <div className="mb-4 flex items-center justify-between">
-              <h3 className="text-lg font-black text-slate-900">{editingPool ? '수영장 수정' : '새 수영장 등록'}</h3>
-              <button type="button" onClick={() => setPoolModalOpen(false)} aria-label="닫기" className="rounded-full p-2 text-slate-400 hover:bg-slate-100 hover:text-slate-600">
-                <X className="w-5 h-5" />
-              </button>
+        <Modal title={editingPool ? '수영장 수정' : '새 수영장 등록'} size="md" onClose={() => setPoolModalOpen(false)}>
+          <form onSubmit={submitPoolForm} className="space-y-4 p-5">
+            <div>
+              <label className="mb-1 block text-sm font-bold text-slate-700">수영장 이름</label>
+              <input
+                value={poolForm.name}
+                onChange={(event) => setPoolForm((prev) => ({ ...prev, name: event.target.value }))}
+                className="w-full rounded-xl border border-slate-200 px-3 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-ocean-500"
+                placeholder="예: 용인시평생학습관스포츠센터"
+              />
             </div>
 
-            <form onSubmit={submitPoolForm} className="space-y-4">
-              <div>
-                <label className="mb-1 block text-xs font-bold text-slate-700">수영장 이름</label>
-                <input
-                  value={poolForm.name}
-                  onChange={(event) => setPoolForm((prev) => ({ ...prev, name: event.target.value }))}
-                  className="w-full rounded-xl border border-slate-200 px-3 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-ocean-500"
-                  placeholder="예: 용인시평생학습관스포츠센터"
-                />
-              </div>
+            <div>
+              <label className="mb-1 block text-sm font-bold text-slate-700">위치</label>
+              <input
+                value={poolForm.location}
+                onChange={(event) => setPoolForm((prev) => ({ ...prev, location: event.target.value }))}
+                className="w-full rounded-xl border border-slate-200 px-3 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-ocean-500"
+                placeholder="예: 경기도 용인시"
+              />
+            </div>
 
-              <div>
-                <label className="mb-1 block text-xs font-bold text-slate-700">위치</label>
-                <input
-                  value={poolForm.location}
-                  onChange={(event) => setPoolForm((prev) => ({ ...prev, location: event.target.value }))}
-                  className="w-full rounded-xl border border-slate-200 px-3 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-ocean-500"
-                  placeholder="예: 경기도 용인시"
-                />
-              </div>
+            <div>
+              <label className="mb-1 block text-sm font-bold text-slate-700">레인 길이 (m)</label>
+              <input
+                type="number"
+                min="10"
+                max="100"
+                value={poolForm.length}
+                onChange={(event) => setPoolForm((prev) => ({ ...prev, length: Number(event.target.value) || 25 }))}
+                className="w-full rounded-xl border border-slate-200 px-3 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-ocean-500"
+              />
+            </div>
 
-              <div>
-                <label className="mb-1 block text-xs font-bold text-slate-700">레인 길이 (m)</label>
-                <input
-                  type="number"
-                  min="10"
-                  max="100"
-                  value={poolForm.length}
-                  onChange={(event) => setPoolForm((prev) => ({ ...prev, length: Number(event.target.value) || 25 }))}
-                  className="w-full rounded-xl border border-slate-200 px-3 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-ocean-500"
-                />
-              </div>
-
-              <div className="flex justify-end gap-2 pt-2">
-                <button type="button" onClick={() => setPoolModalOpen(false)} className="rounded-xl border border-slate-200 px-4 py-2 text-sm font-bold text-slate-600">
-                  취소
-                </button>
-                <button type="submit" className="rounded-xl bg-ocean-600 px-4 py-2 text-sm font-bold text-white">
-                  {editingPool ? '수정 저장' : '등록하기'}
-                </button>
-              </div>
-            </form>
-          </div>
-        </div>
+            <div className="flex justify-end gap-2 pt-2">
+              <button type="button" onClick={() => setPoolModalOpen(false)} className="rounded-xl border border-slate-200 px-4 py-2 text-sm font-bold text-slate-600">
+                취소
+              </button>
+              <button type="submit" className="rounded-xl bg-ocean-600 px-4 py-2 text-sm font-bold text-white">
+                {editingPool ? '수정 저장' : '등록하기'}
+              </button>
+            </div>
+          </form>
+        </Modal>
       )}
     </div>
   );

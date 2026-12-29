@@ -15,9 +15,11 @@ import {
 } from 'lucide-react';
 import { workoutService, uploadOgImage } from '../services/workoutService';
 import { Pool, ClassInfo } from '../types/database';
+import { EQUIPMENT } from '../components/WorkoutCard/EquipmentBadges';
+import { toast } from 'sonner';
 import { useAuth } from '../context/AuthContext';
 import { calculateTotalDistance, formatDistance } from '../utils/distance';
-import { formatDateKey } from '../utils/date';
+import { formatDateKey, getKoreanDayOfWeek } from '../utils/date';
 import { getRandomQuote } from '../utils/quotes';
 import { toJpeg } from 'html-to-image';
 import html2canvas from 'html2canvas';
@@ -29,6 +31,14 @@ interface SetFormState {
   uses_fins: boolean;
   uses_snorkel: boolean;
 }
+
+/** 그 요일에 열리는 수업(예: 월 → 월수금). 없으면 '' = 자유수영 */
+const classIdForDate = (date: string, classes: ClassInfo[]) =>
+  (date &&
+    classes.find(
+      (c) => c.is_active && c.days.replace(/요일/g, '').includes(getKoreanDayOfWeek(date, true))
+    )?.id) ||
+  '';
 
 export const WorkoutEditor: React.FC = () => {
   const { id } = useParams<{ id: string }>();
@@ -55,6 +65,7 @@ export const WorkoutEditor: React.FC = () => {
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const hiddenImageRef = useRef<HTMLDivElement>(null);
+  const classPicked = useRef(false); // stop auto-selecting once the user chooses a class
 
   useEffect(() => {
     if (!isAdmin) {
@@ -94,6 +105,7 @@ export const WorkoutEditor: React.FC = () => {
           }
         }
       } else {
+        setClassId(classIdForDate(workoutDate, cList));
         setQuote(getRandomQuote());
       }
       setLoading(false);
@@ -119,7 +131,7 @@ export const WorkoutEditor: React.FC = () => {
 
   const handleRemoveSet = (index: number) => {
     if (sets.length <= 1) {
-      alert('최소 1개의 세트가 필요합니다.');
+      toast.error('최소 1개의 세트가 필요합니다.');
       return;
     }
     setSets(prev => prev.filter((_, i) => i !== index).map((s, i) => ({ ...s, sequence: i + 1 })));
@@ -207,7 +219,7 @@ export const WorkoutEditor: React.FC = () => {
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!poolId) {
-      alert('수영장을 선택해주세요.');
+      toast.error('수영장을 선택해주세요.');
       return;
     }
 
@@ -238,10 +250,11 @@ export const WorkoutEditor: React.FC = () => {
         }))
       );
 
+      toast.success('운동 기록을 저장했습니다.');
       navigate(`/workouts/${workoutDate}`);
     } catch (err) {
       console.error(err);
-      alert('저장 중 오류가 발생했습니다.');
+      toast.error('저장 중 오류가 발생했습니다.');
     } finally {
       setSaving(false);
     }
@@ -251,7 +264,7 @@ export const WorkoutEditor: React.FC = () => {
     return (
       <div className="bg-white rounded-2xl border border-slate-200 p-16 flex flex-col items-center justify-center text-slate-400 gap-3">
         <Loader2 className="w-8 h-8 animate-spin text-ocean-600" />
-        <span className="text-xs font-semibold">데이터를 불러오는 중...</span>
+        <span className="text-sm font-semibold">데이터를 불러오는 중...</span>
       </div>
     );
   }
@@ -262,7 +275,7 @@ export const WorkoutEditor: React.FC = () => {
       <div className="flex items-center justify-between">
         <Link
           to="/admin"
-          className="inline-flex items-center gap-1.5 text-xs font-bold text-slate-600 hover:text-slate-900 transition px-3 py-2 rounded-xl bg-white border border-slate-200"
+          className="inline-flex items-center gap-1.5 text-sm font-bold text-slate-600 hover:text-slate-900 transition px-3 py-2 rounded-xl bg-white border border-slate-200"
         >
           <ArrowLeft className="w-4 h-4" />
           <span>대시보드로 돌아가기</span>
@@ -282,20 +295,23 @@ export const WorkoutEditor: React.FC = () => {
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div>
-              <label className="block text-xs font-bold text-slate-700 mb-1">
+              <label className="block text-sm font-bold text-slate-700 mb-1">
                 운동 날짜 *
               </label>
               <input
                 type="date"
                 required
                 value={workoutDate}
-                onChange={(e) => setWorkoutDate(e.target.value)}
+                onChange={(e) => {
+                  setWorkoutDate(e.target.value);
+                  if (!isEdit && !classPicked.current) setClassId(classIdForDate(e.target.value, classes));
+                }}
                 className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-ocean-500"
               />
             </div>
 
             <div>
-              <label className="block text-xs font-bold text-slate-700 mb-1">
+              <label className="block text-sm font-bold text-slate-700 mb-1">
                 운동 시간 (분) *
               </label>
               <div className="relative">
@@ -313,7 +329,7 @@ export const WorkoutEditor: React.FC = () => {
             </div>
 
             <div>
-              <label className="block text-xs font-bold text-slate-700 mb-1">
+              <label className="block text-sm font-bold text-slate-700 mb-1">
                 수영장 *
               </label>
               <select
@@ -328,12 +344,15 @@ export const WorkoutEditor: React.FC = () => {
             </div>
 
             <div>
-              <label className="block text-xs font-bold text-slate-700 mb-1">
+              <label className="block text-sm font-bold text-slate-700 mb-1">
                 수업 선택 (선택사항)
               </label>
               <select
                 value={classId}
-                onChange={(e) => setClassId(e.target.value)}
+                onChange={(e) => {
+                  classPicked.current = true;
+                  setClassId(e.target.value);
+                }}
                 className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-ocean-500"
               >
                 <option value="">자유수영 (수업 없음)</option>
@@ -345,7 +364,7 @@ export const WorkoutEditor: React.FC = () => {
           </div>
 
           <div>
-            <label className="block text-xs font-bold text-slate-700 mb-1">
+            <label className="block text-sm font-bold text-slate-700 mb-1">
               운동 메모 / 피드백
             </label>
             <textarea
@@ -358,7 +377,7 @@ export const WorkoutEditor: React.FC = () => {
           </div>
 
           <div>
-            <label className="block text-xs font-bold text-slate-700 mb-1 flex items-center justify-between">
+            <label className="block text-sm font-bold text-slate-700 mb-1 flex items-center justify-between">
               <span className="flex items-center gap-1">
                 <Sparkles className="w-3.5 h-3.5 text-ocean-600" />
                 <span>오늘의 수영 한마디 (리포트용)</span>
@@ -366,7 +385,7 @@ export const WorkoutEditor: React.FC = () => {
               <button
                 type="button"
                 onClick={() => setQuote(getRandomQuote())}
-                className="text-[11px] text-ocean-600 hover:underline font-semibold"
+                className="text-xs text-ocean-600 hover:underline font-semibold"
               >
                 랜덤 새로고침
               </button>
@@ -410,7 +429,7 @@ export const WorkoutEditor: React.FC = () => {
                       type="button"
                       onClick={() => handleMoveSetUp(index)}
                       disabled={index === 0}
-                      className="p-1 text-slate-400 hover:text-ocean-600 hover:bg-ocean-50 rounded transition disabled:opacity-25 disabled:hover:bg-transparent disabled:hover:text-slate-400"
+                      className="p-1 text-slate-400 hover:text-ocean-600 hover:bg-ocean-50 rounded-lg transition disabled:opacity-25 disabled:hover:bg-transparent disabled:hover:text-slate-400"
                       title="위로 이동"
                     >
                       <ChevronUp className="w-4 h-4" />
@@ -419,7 +438,7 @@ export const WorkoutEditor: React.FC = () => {
                       type="button"
                       onClick={() => handleMoveSetDown(index)}
                       disabled={index === sets.length - 1}
-                      className="p-1 text-slate-400 hover:text-ocean-600 hover:bg-ocean-50 rounded transition disabled:opacity-25 disabled:hover:bg-transparent disabled:hover:text-slate-400"
+                      className="p-1 text-slate-400 hover:text-ocean-600 hover:bg-ocean-50 rounded-lg transition disabled:opacity-25 disabled:hover:bg-transparent disabled:hover:text-slate-400"
                       title="아래로 이동"
                     >
                       <ChevronDown className="w-4 h-4" />
@@ -427,7 +446,7 @@ export const WorkoutEditor: React.FC = () => {
                     <button
                       type="button"
                       onClick={() => handleRemoveSet(index)}
-                      className="p-1 text-slate-400 hover:text-rose-600 hover:bg-rose-50 rounded transition ml-1"
+                      className="p-1 text-slate-400 hover:text-rose-600 hover:bg-rose-50 rounded-lg transition ml-1"
                       title="세트 삭제"
                     >
                       <Trash2 className="w-3.5 h-3.5" />
@@ -437,7 +456,7 @@ export const WorkoutEditor: React.FC = () => {
 
                 <div className="grid grid-cols-1 sm:grid-cols-5 gap-2">
                   <div className="sm:col-span-4">
-                    <label className="block text-[11px] font-semibold text-slate-500 mb-0.5">
+                    <label className="block text-xs font-semibold text-slate-500 mb-0.5">
                       운동 내용
                     </label>
                     <input
@@ -451,7 +470,7 @@ export const WorkoutEditor: React.FC = () => {
                   </div>
 
                   <div className="sm:col-span-1">
-                    <label className="block text-[11px] font-semibold text-slate-500 mb-0.5">
+                    <label className="block text-xs font-semibold text-slate-500 mb-0.5">
                       거리 (m) *
                     </label>
                     <input
@@ -468,14 +487,15 @@ export const WorkoutEditor: React.FC = () => {
                 </div>
 
                 <div className="flex gap-5">
-                  {([['uses_fins', '오리발'], ['uses_snorkel', '스노클']] as const).map(([field, label]) => (
-                    <label key={field} className="flex cursor-pointer items-center gap-2 py-1.5 text-xs font-bold text-slate-700">
+                  {EQUIPMENT.map(({ field, label, Icon }) => (
+                    <label key={field} className="flex cursor-pointer items-center gap-2 py-1.5 text-sm font-bold text-slate-700">
                       <input
                         type="checkbox"
                         checked={set[field]}
                         onChange={(e) => handleSetChange(index, field, e.target.checked)}
                         className="h-4 w-4 accent-ocean-600"
                       />
+                      <Icon className="h-4 w-4 text-ocean-600" />
                       {label}
                     </label>
                   ))}
@@ -487,7 +507,7 @@ export const WorkoutEditor: React.FC = () => {
           <button
             type="button"
             onClick={handleAddSet}
-            className="w-full py-2.5 rounded-xl border-2 border-dashed border-slate-200 hover:border-ocean-400 hover:bg-ocean-50 text-xs font-bold text-slate-600 hover:text-ocean-700 transition flex items-center justify-center gap-1.5"
+            className="w-full py-2.5 rounded-xl border-2 border-dashed border-slate-200 hover:border-ocean-400 hover:bg-ocean-50 text-sm font-bold text-slate-600 hover:text-ocean-700 transition flex items-center justify-center gap-1.5"
           >
             <Plus className="w-4 h-4" />
             <span>운동 세트 추가</span>
@@ -498,14 +518,14 @@ export const WorkoutEditor: React.FC = () => {
         <div className="flex items-center gap-3">
           <Link
             to="/admin"
-            className="flex-1 py-3 px-4 rounded-xl border border-slate-200 text-center text-xs font-bold text-slate-600 hover:bg-slate-100 transition"
+            className="flex-1 py-3 px-4 rounded-xl border border-slate-200 bg-white text-center text-sm font-bold text-slate-600 hover:bg-slate-100 transition"
           >
             취소
           </Link>
           <button
             type="submit"
             disabled={saving}
-            className="flex-[2] py-3 px-4 rounded-xl bg-ocean-600 hover:bg-ocean-700 text-white text-xs font-bold shadow-md shadow-ocean-600/25 transition flex items-center justify-center gap-2 disabled:opacity-50"
+            className="flex-[2] py-3 px-4 rounded-xl bg-ocean-600 hover:bg-ocean-700 text-white text-sm font-bold shadow-md shadow-ocean-600/25 transition flex items-center justify-center gap-2 disabled:opacity-50"
           >
             {saving ? (
               <>

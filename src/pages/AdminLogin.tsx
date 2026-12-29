@@ -30,7 +30,7 @@ export const AdminLogin: React.FC = () => {
 
   return (
     <div className="max-w-md mx-auto py-8 sm:py-12 animate-fade-in">
-      <div className="bg-white rounded-3xl border border-slate-200/80 p-6 sm:p-8 shadow-xl">
+      <div className="bg-white rounded-2xl border border-slate-200/80 p-6 sm:p-8 shadow-xl">
         {/* Top Header */}
         <div className="text-center mb-6">
           <div className="w-12 h-12 rounded-2xl bg-ocean-100 text-ocean-600 flex items-center justify-center mx-auto mb-3">
@@ -39,11 +39,11 @@ export const AdminLogin: React.FC = () => {
           <h1 className="text-xl sm:text-2xl font-black text-slate-900 tracking-tight">
             관리자 로그인
           </h1>
-          <p className="text-xs text-slate-500 mt-1">
+          <p className="text-sm text-slate-500 mt-1">
             운동 기록을 추가, 수정, 관리할 수 있는 계정입니다.
           </p>
           {!isSupabaseConfigured && (
-            <div className="mt-3 p-2.5 rounded-xl bg-amber-50 border border-amber-200 text-left text-[11px] text-amber-800">
+            <div className="mt-3 p-2.5 rounded-xl bg-amber-50 border border-amber-200 text-left text-xs text-amber-800">
               <span className="font-bold block">로컬 데모 모드 활성 중</span>
               Supabase 미연결 시 로컬 스토리지에 저장됩니다. (기본 테스트 계정: admin@swimlog.com / admin1234)
             </div>
@@ -51,14 +51,14 @@ export const AdminLogin: React.FC = () => {
         </div>
 
         {errorMsg && (
-          <div role="alert" className="mb-4 p-3 rounded-xl bg-rose-50 border border-rose-200 text-xs font-semibold text-rose-700">
+          <div role="alert" className="mb-4 p-3 rounded-xl bg-rose-50 border border-rose-200 text-sm font-semibold text-rose-700">
             {errorMsg}
           </div>
         )}
 
         <form onSubmit={handleSubmit} className="space-y-4">
           <div>
-            <label htmlFor="admin-email" className="block text-xs font-bold text-slate-700 mb-1">
+            <label htmlFor="admin-email" className="block text-sm font-bold text-slate-700 mb-1">
               관리자 이메일
             </label>
             <div className="relative">
@@ -77,7 +77,7 @@ export const AdminLogin: React.FC = () => {
           </div>
 
           <div>
-            <label htmlFor="admin-password" className="block text-xs font-bold text-slate-700 mb-1">
+            <label htmlFor="admin-password" className="block text-sm font-bold text-slate-700 mb-1">
               비밀번호
             </label>
             <div className="relative">
@@ -114,7 +114,7 @@ export const AdminLogin: React.FC = () => {
         <div className="mt-6 pt-4 border-t border-slate-100 text-center">
           <Link
             to="/"
-            className="inline-flex items-center gap-1.5 text-xs font-semibold text-slate-500 hover:text-slate-800 transition"
+            className="inline-flex items-center gap-1.5 text-sm font-semibold text-slate-500 hover:text-slate-800 transition"
           >
             <ArrowLeft className="w-3.5 h-3.5" />
             <span>메인 캘린더로 돌아가기</span>

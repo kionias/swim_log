@@ -18,9 +18,9 @@ export const ClassFilter: React.FC<ClassFilterProps> = ({
         type="button"
         onClick={() => onSelectFilter('all')}
         aria-pressed={selectedFilter === 'all'}
-        className={`px-3.5 py-2.5 rounded-lg text-xs font-extrabold whitespace-nowrap transition-all ${
+        className={`px-3.5 py-2.5 rounded-lg text-sm font-extrabold whitespace-nowrap transition-all ${
           selectedFilter === 'all'
-            ? 'bg-slate-900 text-white shadow-xs'
+            ? 'bg-ocean-600 text-white shadow-xs'
             : 'bg-white text-slate-600 border border-slate-200/80 hover:bg-slate-50'
         }`}
       >
@@ -33,7 +33,7 @@ export const ClassFilter: React.FC<ClassFilterProps> = ({
           type="button"
           onClick={() => onSelectFilter(cls.id)}
           aria-pressed={selectedFilter === cls.id}
-          className={`px-3.5 py-2.5 rounded-lg text-xs font-extrabold whitespace-nowrap transition-all ${
+          className={`px-3.5 py-2.5 rounded-lg text-sm font-extrabold whitespace-nowrap transition-all ${
             selectedFilter === cls.id
               ? 'bg-ocean-600 text-white shadow-xs'
               : 'bg-white text-slate-600 border border-slate-200/80 hover:bg-slate-50'

@@ -49,6 +49,15 @@ export interface WorkoutWithDetails extends Workout {
   sets: WorkoutSet[];
 }
 
+/** 관리자가 등록한 공지·휴일 (재등록 기간, 수영장 공사 등) */
+export interface CalendarNote {
+  id: string;
+  start_date: string; // YYYY-MM-DD
+  end_date: string; // YYYY-MM-DD, inclusive
+  is_holiday: boolean; // closed day, shown in red
+  note: string;
+}
+
 export interface DailySummary {
   workout_date: string;
   total_distance: number;
